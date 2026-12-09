@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El efecto fotoeléctrico — laboratorio interactivo</title>
+<style>
+  :root{ --bg:#f4f6fb; --panel:#ffffff; --ink:#1c2733; --muted:#5a6b7d; --accent:#6c3fd4; --accent2:#2471a3; --ok:#1e8449; --bad:#c0392b; --line:#d8e0ea; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(90deg,#2b1055,#6c3fd4);color:#fff;padding:20px 26px}
+  header h1{margin:0 0 4px;font-size:26px}
+  header p{margin:0;opacity:.92;font-size:15px}
+  .eq{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 12px;margin-top:10px;font-size:17px}
+  main{max-width:1240px;margin:0 auto;padding:18px}
+  .grid{display:grid;grid-template-columns:1fr 300px;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h2{margin:0 0 10px;font-size:17px;color:var(--accent)}
+  .panel h3{margin:14px 0 6px;font-size:15px;color:var(--accent2)}
+  canvas.sim{width:100%;height:auto;background:#101623;border-radius:8px;display:block}
+  label.ctl{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
+  label.ctl span{float:right;color:var(--accent);font-weight:700}
+  input[type=range]{width:100%}
+  select{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;font-size:14.5px}
+  .spectrum{height:12px;border-radius:6px;background:linear-gradient(90deg,#3b0f66,#0000ff,#00b0f0,#00c853,#ffee00,#ff9800,#ff0000,#5e0000);margin-top:4px}
+  .readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+  .ro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .ro .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .ro .v{font-size:20px;font-weight:700;margin-top:2px}
+  .ro .s{font-size:12px;color:var(--muted)}
+  .verdict{margin-top:14px;border-radius:10px;padding:12px 14px;font-size:15.5px;font-weight:600}
+  .verdict.ok{background:#e8f8f0;border:1px solid var(--ok);color:var(--ok)}
+  .verdict.bad{background:#fdeeec;border:1px solid var(--bad);color:var(--bad)}
+  .graphs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:900px){.graphs{grid-template-columns:1fr}}
+  canvas.graph{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+  section.text{margin-top:18px}
+  section.text p, section.text li{font-size:15px;line-height:1.55}
+  .ex{background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+  .ex input{width:110px;padding:6px;border:1px solid var(--line);border-radius:6px;font-size:14.5px}
+  .ex button{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:7px 14px;font-size:14px;cursor:pointer}
+  .ex .fb{font-weight:700;margin-left:10px}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:18px}
+  .mini{font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>El efecto fotoeléctrico</h1>
+  <p>El experimento que obligó a cuantizar la luz. Mueve la longitud de onda, la intensidad, el metal y el voltaje, y observa qué cambia y qué no.</p>
+  <span class="eq">E<sub>fotón</sub> = h·f = h·c/λ &nbsp;·&nbsp; K<sub>máx</sub> = h·f − Φ &nbsp;·&nbsp; e·V<sub>frenado</sub> = K<sub>máx</sub></span>
+</header>
+<main>
+  <div class="grid">
+    <div class="panel">
+      <h2>El experimento</h2>
+      <canvas id="sim" class="sim" width="860" height="500"></canvas>
+      <div class="verdict ok" id="verdict"></div>
+      <div class="readouts">
+        <div class="ro"><div class="k">Frecuencia f</div><div class="v" id="roF">—</div><div class="s">f = c / λ</div></div>
+        <div class="ro"><div class="k">Energía del fotón</div><div class="v" id="roE">—</div><div class="s">E = h·c / λ</div></div>
+        <div class="ro"><div class="k">Función de trabajo Φ</div><div class="v" id="roPhi">—</div><div class="s" id="roPhiMetal">del metal elegido</div></div>
+        <div class="ro"><div class="k">K<sub>máx</sub> del electrón</div><div class="v" id="roK">—</div><div class="s">K = E − Φ (si E &gt; Φ)</div></div>
+        <div class="ro"><div class="k">Voltaje de frenado</div><div class="v" id="roV0">—</div><div class="s">V₀ = K<sub>máx</sub> / e</div></div>
+        <div class="ro"><div class="k">Corriente</div><div class="v" id="roI">—</div><div class="s">proporcional a la intensidad si hay emisión</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Controles</h2>
+      <label class="ctl" style="margin-top:0">Metal (función de trabajo Φ)</label>
+      <select id="metal"></select>
+      <label class="ctl">Longitud de onda λ <span id="lamVal"></span></label>
+      <input type="range" id="lambda" min="100" max="1000" step="1" value="433">
+      <div class="spectrum"></div>
+      <div class="mini">100 nm (UV lejano) → 1000 nm (infrarrojo)</div>
+      <label class="ctl">Intensidad de la luz <span id="intVal"></span></label>
+      <input type="range" id="intensity" min="0" max="100" step="1" value="50">
+      <div class="mini">La intensidad manda en el <b>número</b> de fotones, no en su energía.</div>
+      <label class="ctl">Voltaje de la batería <span id="voltVal"></span></label>
+      <input type="range" id="voltage" min="-8" max="8" step="0.1" value="0">
+      <div class="mini">Positivo: atrae los electrones al colector. Negativo: los frena; si vale −V₀, ninguno llega.</div>
+      <h3>Qué mirar</h3>
+      <p class="mini" style="font-size:13px;line-height:1.5">
+        1. Con luz roja, sube la intensidad al máximo: <b>no sale ni un electrón</b>.<br>
+        2. Acorta λ hasta cruzar el umbral: los electrones salen <b>de golpe</b>, no poco a poco.<br>
+        3. Con emisión, cambia la intensidad: cambia la corriente, <b>no</b> la energía de los electrones.<br>
+        4. Pon voltaje negativo y busca el punto en que la corriente se anula: ese es −V₀.
+      </p>
+    </div>
+  </div>
+
+  <div class="graphs">
+    <div class="panel">
+      <h2>Corriente frente a voltaje</h2>
+      <canvas id="gIV" class="graph" width="560" height="330"></canvas>
+      <p class="mini">La corriente crece con la intensidad y se anula en −V₀. El punto rojo es tu ajuste actual.</p>
+    </div>
+    <div class="panel">
+      <h2>Energía del electrón frente a frecuencia</h2>
+      <canvas id="gKF" class="graph" width="560" height="330"></canvas>
+      <p class="mini">La recta de Einstein: pendiente = h, corte con el eje = frecuencia umbral f₀. Por debajo de f₀, K = 0 siempre.</p>
+    </div>
+  </div>
+
+  <section class="text panel">
+    <h2>Qué está pasando — la explicación de Einstein (1905)</h2>
+    <p>La luz llega en paquetes —fotones— y cada fotón entrega <b>toda</b> su energía, E = h·f, a <b>un solo</b> electrón, en un choque uno a uno. Para salir del metal, el electrón debe pagar el peaje de salida, la función de trabajo Φ, propia de cada metal. Lo que le sobra es su energía cinética máxima: <b>K<sub>máx</sub> = h·f − Φ</b>.</p>
+    <ul>
+      <li><b>Si h·f &lt; Φ, no hay emisión</b>, aunque la luz sea intensísima: llegan muchos fotones, pero cada uno trae poco. La intensidad multiplica paquetes; no engorda cada paquete.</li>
+      <li><b>Si h·f &gt; Φ, la emisión es inmediata</b> y la corriente crece con la intensidad (más fotones, más electrones), mientras la energía de cada electrón depende solo de la frecuencia.</li>
+      <li><b>El voltaje de frenado</b> V₀ mide K<sub>máx</sub> sin verla: es el voltaje en contra que detiene incluso al electrón más rápido. e·V₀ = K<sub>máx</sub>.</li>
+      <li>Con luz como onda clásica, un haz intenso debería arrancar electrones de cualquier color, acumulando energía poco a poco. No ocurre. Por eso este efecto, explicado por Einstein en 1905, le valió el Nobel de 1921 — no la relatividad.</li>
+    </ul>
+    <h3>Ejercicios (compruébalos tú)</h3>
+    <div class="ex"><b>1.</b> Zinc (Φ = 4,30 eV) iluminado con λ = 250 nm. ¿Energía cinética máxima de los electrones (eV)?
+      <input id="ex1" type="number" step="0.01"> <button onclick="check(1)">Comprobar</button><span class="fb" id="fb1"></span></div>
+    <div class="ex"><b>2.</b> Cesio (Φ = 2,14 eV) iluminado con luz roja de 700 nm al 100 % de intensidad. ¿Cuánto vale K<sub>máx</sub> (eV)?
+      <input id="ex2" type="number" step="0.01"> <button onclick="check(2)">Comprobar</button><span class="fb" id="fb2"></span></div>
+    <div class="ex"><b>3.</b> En un experimento, el voltaje de frenado medido es 1,85 V. ¿Cuánto vale K<sub>máx</sub> (eV)?
+      <input id="ex3" type="number" step="0.01"> <button onclick="check(3)">Comprobar</button><span class="fb" id="fb3"></span></div>
+  </section>
+</main>
+<footer>Constantes exactas (SI 2019): h = 6,62607015×10⁻³⁴ J·s · c = 299 792 458 m/s · e = 1,602176634×10⁻¹⁹ C · h·c = 1239,84 eV·nm.
+Modelo de corriente: reparto uniforme de energías entre 0 y K<sub>máx</sub> (didáctico). Funciones de trabajo: valores estándar de laboratorio.</footer>
+
+<script>
+"use strict";
+// ---------- Constantes exactas ----------
+const H = 6.62607015e-34, C = 299792458, QE = 1.602176634e-19;
+const HC_EVNM = H*C/QE*1e9;               // 1239.841984 eV·nm
+const METALS = {
+  cesio:   {label:"Cesio — Φ = 2,14 eV",   phi:2.14},
+  potasio: {label:"Potasio — Φ = 2,29 eV", phi:2.29},
+  sodio:   {label:"Sodio — Φ = 2,36 eV",   phi:2.36},
+  calcio:  {label:"Calcio — Φ = 2,87 eV",  phi:2.87},
+  magnesio:{label:"Magnesio — Φ = 3,66 eV",phi:3.66},
+  zinc:    {label:"Zinc — Φ = 4,30 eV",    phi:4.30},
+  cobre:   {label:"Cobre — Φ = 4,70 eV",   phi:4.70},
+  platino: {label:"Platino — Φ = 5,65 eV", phi:5.65}
+};
+const $ = id => document.getElementById(id);
+const sel = $("metal");
+Object.entries(METALS).forEach(([k,m])=>{ const o=document.createElement("option"); o.value=k; o.textContent=m.label; sel.appendChild(o); });
+sel.value = "sodio";
+
+const state = { metal:"sodio", lambda:433, intensity:50, voltage:0 };
+sel.onchange = e => state.metal = e.target.value;
+$("lambda").oninput = e => state.lambda = +e.target.value;
+$("intensity").oninput = e => state.intensity = +e.target.value;
+$("voltage").oninput = e => state.voltage = +e.target.value;
+
+// ---------- Física ----------
+function physics(){
+  const phi = METALS[state.metal].phi;
+  const lam = state.lambda;
+  const f = C/(lam*1e-9);                    // Hz
+  const E = HC_EVNM/lam;                     // eV
+  const K = Math.max(0, E-phi);
+  const emitting = E > phi;
+  const V0 = K;                              // voltios (K en eV / e)
+  const f0 = phi*QE/H;                       // Hz umbral
+  const lam0 = HC_EVNM/phi;                  // nm umbral
+  const Isat = emitting ? state.intensity : 0;         // µA simulados: 100 % -> 100 µA
+  let I = 0;
+  if(emitting){
+    if(state.voltage >= 0) I = Isat;
+    else if(state.voltage <= -V0) I = 0;
+    else I = Isat * (1 + state.voltage/V0);  // reparto uniforme 0..Kmax
+  }
+  return {phi, lam, f, E, K, V0, f0, lam0, emitting, Isat, I};
+}
+function currentAt(V, p){
+  if(!p.emitting) return 0;
+  if(V >= 0) return p.Isat;
+  if(V <= -p.V0) return 0;
+  return p.Isat * (1 + V/p.V0);
+}
+
+// ---------- Color según longitud de onda ----------
+function waveColor(lam, alpha){
+  let r,g,b;
+  if(lam < 380){ r=110; g=0; b=180; }
+  else if(lam < 440){ r=Math.round(255*(440-lam)/60); g=0; b=255; }
+  else if(lam < 490){ r=0; g=Math.round(255*(lam-440)/50); b=255; }
+  else if(lam < 510){ r=0; g=255; b=Math.round(255*(510-lam)/20); }
+  else if(lam < 580){ r=Math.round(255*(lam-510)/70); g=255; b=0; }
+  else if(lam < 645){ r=255; g=Math.round(255*(645-lam)/65); b=0; }
+  else if(lam <= 780){ r=255; g=0; b=0; }
+  else { r=140; g=0; b=0; }
+  return "rgba("+r+","+g+","+b+","+alpha+")";
+}
+
+// ---------- Simulación ----------
+const sim = $("sim"), sx = sim.getContext("2d");
+const PLATE_L = 190, PLATE_R = 660, TOP = 110, BOT = 360, GAP = PLATE_R-PLATE_L;
+let photons = [], electrons = [], tLast = performance.now(), collected = 0;
+
+function spawnPhoton(){
+  const y = TOP + 25 + Math.random()*(BOT-TOP-50);
+  photons.push({x: 60, y: y, targetY: y + (Math.random()*30-15)});
+}
+function step(now){
+  const dt = Math.min(0.05,(now-tLast)/1000); tLast = now;
+  const p = physics();
+  // fotones: tasa proporcional a la intensidad
+  if(Math.random() < state.intensity/100 * 0.55) spawnPhoton();
+  photons = photons.filter(ph => (ph.x += 460*dt) < PLATE_L+6);
+  // al llegar un fotón a la placa: posible electrón
+  // (se procesa en el filtro siguiente con marca)
+  for(const ph of photons){ if(!ph.hit && ph.x >= PLATE_L-2){ ph.hit = true;
+    if(p.emitting && Math.random() < 0.85){
+      const frac = 0.15 + Math.random()*0.85;      // energía entre ~0 y Kmax
+      electrons.push({x: PLATE_L+8, y: ph.y, kFrac: frac, dir: 1, gone:false});
+    } } }
+  photons = photons.filter(ph => !ph.hit);
+  // electrones
+  const retard = p.emitting && state.voltage < 0 ? Math.abs(state.voltage) : 0;
+  const accel = state.voltage > 0 ? state.voltage : 0;
+  for(const el of electrons){
+    const K0 = el.kFrac * p.K;                     // eV iniciales
+    const prog = (el.x-PLATE_L)/GAP;               // 0..1
+    let Kloc;
+    if(retard>0) Kloc = K0 - retard*prog;
+    else Kloc = K0 + accel*prog*0.4;
+    if(Kloc <= 0 && retard>0){ el.dir = -1; }
+    if(el.dir < 0){ Kloc = K0 - retard*(1-prog) + 0.001; if(prog<=0.01) el.gone = true; }
+    const v = 60 + 260*Math.sqrt(Math.max(Kloc,0.004)/5.65);
+    el.x += el.dir * v * dt * 3.2;
+    if(el.x >= PLATE_R-6){ el.gone = true; collected++; }
+    if(el.x < PLATE_L+2 && el.dir<0) el.gone = true;
+  }
+  electrons = electrons.filter(e=>!e.gone);
+  draw(p);
+  updateReadouts(p);
+  requestAnimationFrame(step);
+}
+function draw(p){
+  sx.clearRect(0,0,sim.width,sim.height);
+  // lámpara
+  sx.save(); sx.translate(38,66); sx.rotate(0.5);
+  sx.fillStyle="#222"; sx.fillRect(-14,-34,28,44);
+  sx.fillStyle=waveColor(p.lam,1); sx.beginPath(); sx.ellipse(0,14,15,6,0,0,7); sx.fill(); sx.restore();
+  // haz
+  const grad = sx.createLinearGradient(60,80,PLATE_L,300);
+  grad.addColorStop(0, waveColor(p.lam,0.30)); grad.addColorStop(1, waveColor(p.lam,0.05));
+  sx.fillStyle = grad; sx.beginPath();
+  sx.moveTo(58,84); sx.lineTo(PLATE_L,TOP+8); sx.lineTo(PLATE_L,BOT-8); sx.lineTo(74,120); sx.closePath(); sx.fill();
+  // tubo
+  sx.strokeStyle="#8fa3bd"; sx.lineWidth=2; sx.strokeRect(150,TOP-24,GAP+110,BOT-TOP+48);
+  // placas
+  sx.fillStyle="#c9a227"; sx.fillRect(PLATE_L-10,TOP,10,BOT-TOP);
+  sx.fillRect(PLATE_R,TOP,10,BOT-TOP);
+  sx.fillStyle="#dfe7f2"; sx.font="13px sans-serif";
+  sx.fillText("metal ("+state.metal+")", PLATE_L-64, TOP-32);
+  sx.fillText("colector", PLATE_R-14, TOP-32);
+  // fotones
+  for(const ph of photons){ sx.fillStyle = waveColor(p.lam,0.95);
+    sx.beginPath(); sx.arc(ph.x, ph.y, 4, 0, 7); sx.fill(); }
+  // electrones
+  sx.fillStyle="#7fd4ff";
+  for(const el of electrons){ sx.beginPath(); sx.arc(el.x, el.y, 4.5, 0, 7); sx.fill(); }
+  // circuito inferior
+  sx.strokeStyle="#c9a227"; sx.lineWidth=5;
+  sx.beginPath(); sx.moveTo(PLATE_L-5,BOT); sx.lineTo(PLATE_L-5,452); sx.lineTo(360,452); sx.stroke();
+  sx.beginPath(); sx.moveTo(PLATE_R+5,BOT); sx.lineTo(PLATE_R+5,452); sx.lineTo(512,452); sx.stroke();
+  // batería
+  sx.fillStyle="#39445c"; sx.fillRect(360,432,86,40);
+  sx.fillStyle="#e8c33a"; sx.fillRect(446,440,10,24);
+  sx.fillStyle="#fff"; sx.font="bold 14px sans-serif";
+  sx.fillText(state.voltage.toFixed(1)+" V", 372, 457);
+  // amperímetro
+  sx.fillStyle="#39445c"; sx.fillRect(512,432,150,40);
+  sx.fillStyle="#ffe27a"; sx.font="bold 15px monospace";
+  sx.fillText("I: "+p.I.toFixed(1)+" µA", 524, 458);
+  sx.fillStyle="#dfe7f2"; sx.font="13px sans-serif";
+  sx.fillText("λ = "+p.lam+" nm · "+(p.lam<380?"ultravioleta":p.lam<=780?"luz visible":"infrarrojo"), 330, 34);
+}
+function fmt(x, d){ return x.toLocaleString("es-ES",{maximumFractionDigits:d, minimumFractionDigits:d}); }
+function updateReadouts(p){
+  $("lamVal").textContent = state.lambda+" nm";
+  $("intVal").textContent = state.intensity+" %";
+  $("voltVal").textContent = state.voltage.toFixed(1)+" V";
+  $("roF").textContent = fmt(p.f/1e15,3)+" ×10¹⁵ Hz";
+  $("roE").textContent = fmt(p.E,2)+" eV";
+  $("roPhi").textContent = fmt(p.phi,2)+" eV";
+  $("roPhiMetal").textContent = "umbral: λ₀ = "+fmt(p.lam0,0)+" nm · f₀ = "+fmt(p.f0/1e15,3)+"×10¹⁵ Hz";
+  $("roK").textContent = p.emitting ? fmt(p.K,2)+" eV" : "0 — no salen";
+  $("roV0").textContent = p.emitting ? fmt(p.V0,2)+" V" : "—";
+  $("roI").textContent = fmt(p.I,1)+" µA";
+  const v = $("verdict");
+  if(p.emitting){ v.className="verdict ok";
+    v.textContent = "Hay emisión: cada fotón ("+fmt(p.E,2)+" eV) supera el peaje Φ ("+fmt(p.phi,2)+" eV) y sobran "+fmt(p.K,2)+" eV de energía cinética máxima.";
+  } else { v.className="verdict bad";
+    v.textContent = "Sin emisión: cada fotón trae "+fmt(p.E,2)+" eV y el peaje de salida es Φ = "+fmt(p.phi,2)+" eV. Subir la intensidad no lo arregla: llegan más fotones, pero cada uno sigue trayendo lo mismo. Acorta λ por debajo de "+fmt(p.lam0,0)+" nm.";
+  }
+  drawIV(p); drawKF(p);
+}
+
+// ---------- Gráficas ----------
+function axes(ctx,W,H,pad,xlabel,ylabel){
+  ctx.strokeStyle="#b9c6d6"; ctx.lineWidth=1; ctx.fillStyle="#41546b"; ctx.font="12px sans-serif";
+  ctx.beginPath(); ctx.moveTo(pad,H-pad); ctx.lineTo(W-14,H-pad); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad,H-pad); ctx.lineTo(pad,12); ctx.stroke();
+  ctx.fillText(xlabel, W-ctx.measureText(xlabel).width-16, H-8);
+  ctx.save(); ctx.translate(13,H/2); ctx.rotate(-Math.PI/2); ctx.textAlign="center"; ctx.fillText(ylabel,0,0); ctx.restore();
+}
+function drawIV(p){
+  const cv=$("gIV"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height, pad=44;
+  ctx.clearRect(0,0,W,H); axes(ctx,W,H,pad,"Voltaje (V)","Corriente (µA)");
+  const x0 = pad + (0+8)/16*(W-pad-16), y0 = H-pad;
+  ctx.strokeStyle="#e3e9f2"; ctx.beginPath(); ctx.moveTo(x0,12); ctx.lineTo(x0,y0); ctx.stroke();
+  ctx.strokeStyle="#6c3fd4"; ctx.lineWidth=2.4; ctx.beginPath();
+  for(let i=0;i<=160;i++){ const V=-8+16*i/160; const I=currentAt(V,p);
+    const x=pad+(V+8)/16*(W-pad-16), y=y0-(I/110)*(H-pad-24);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+  ctx.stroke(); ctx.lineWidth=1;
+  const cx=pad+(state.voltage+8)/16*(W-pad-16), cy=y0-(p.I/110)*(H-pad-24);
+  ctx.fillStyle="#c0392b"; ctx.beginPath(); ctx.arc(cx,cy,5,0,7); ctx.fill();
+  ctx.fillStyle="#41546b";
+  ctx.fillText("-8", pad-4, y0+16); ctx.fillText("0", x0-3, y0+16); ctx.fillText("+8", W-30, y0+16);
+  if(p.emitting) ctx.fillText("−V₀ = "+(-p.V0).toFixed(2)+" V", Math.max(pad, cx-70), 22);
+}
+function drawKF(p){
+  const cv=$("gKF"), ctx=cv.getContext("2d"), W=cv.width, H=cv.height, pad=44;
+  ctx.clearRect(0,0,W,H); axes(ctx,W,H,pad,"Frecuencia (×10¹⁵ Hz)","Kₘáₓ (eV)");
+  const y0=H-pad, FMAX=3.0, KMAX=12;
+  const X=f=>pad+(f/FMAX)*(W-pad-16), Y=k=>y0-(k/KMAX)*(H-pad-24);
+  ctx.strokeStyle="#6c3fd4"; ctx.lineWidth=2.4; ctx.beginPath();
+  const fStart=p.f0/1e15;
+  ctx.moveTo(X(Math.min(fStart,FMAX)), Y(0));
+  const kAt3 = (H* (3e15) / QE) - p.phi; // eV a f=3e15
+  ctx.lineTo(X(FMAX), Y(Math.min(kAt3,KMAX)));
+  ctx.stroke(); ctx.lineWidth=1;
+  ctx.strokeStyle="#c0392b"; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(X(fStart),Y(0)); ctx.lineTo(X(fStart),Y(KMAX)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#c0392b"; ctx.fillText("f₀", X(fStart)-6, y0+16);
+  const fx=p.f/1e15;
+  if(fx<=FMAX){ ctx.fillStyle="#c0392b"; ctx.beginPath(); ctx.arc(X(fx), Y(p.K),5,0,7); ctx.fill(); }
+  ctx.fillStyle="#41546b"; ctx.fillText("pendiente = h", X(2.15), Y(9.6));
+}
+
+// ---------- Ejercicios ----------
+const ANSWERS = { 1: HC_EVNM/250 - 4.30, 2: 0, 3: 1.85 };
+function check(n){
+  const val = parseFloat($("ex"+n).value.replace(",","."));
+  const fb = $("fb"+n);
+  if(isNaN(val)){ fb.textContent="Escribe un número."; fb.style.color="#c0392b"; return; }
+  const ok = Math.abs(val - ANSWERS[n]) <= 0.03;
+  fb.textContent = ok ? "✓ Correcto ("+ANSWERS[n].toFixed(2)+" eV)" : "✗ No: revisa E = 1239,84/λ y resta Φ si lo hay.";
+  fb.style.color = ok ? "#1e8449" : "#c0392b";
+}
+requestAnimationFrame(step);
+</script>
+</body>
+</html>
